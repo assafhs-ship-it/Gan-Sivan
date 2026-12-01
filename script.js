@@ -1,4 +1,4 @@
-const APP_VERSION = '6.9';
+const APP_VERSION = '7.0';
 
 // Each letter is drawn on a 200x200 board. `strokes` are SVG paths, in the
 // order the child writes them; each path runs in the writing direction.
@@ -167,7 +167,21 @@ function speak(text) {
   speechSynthesis.speak(u);
 }
 
+// Safari can leave Web Audio silent while ordinary audio elements play, so there a clip is played
+// by an element first; Web Audio is used when Safari refuses one (no tap just before).
+const isSafari = /^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent);
+
 function play(name, fallbackText) {
+  if (!isSafari) { playWebAudio(name, fallbackText); return; }
+  const ctx = getAudio();
+  preload(name);   // for the fallback
+  new Audio(audioUrl(name)).play().catch(() => {
+    if (ctx) playWebAudio(name, fallbackText);
+    else speak(fallbackText);
+  });
+}
+
+function playWebAudio(name, fallbackText) {
   const ctx = getAudio();
   const plain = () => new Audio(audioUrl(name)).play().catch(() => speak(fallbackText));
   if (!ctx || audioStuck) { plain(); return; }
