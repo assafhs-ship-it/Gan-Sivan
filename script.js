@@ -1,4 +1,4 @@
-const APP_VERSION = '7.3';
+const APP_VERSION = '7.7';
 
 // Each letter is drawn on a 200x200 board. `strokes` are SVG paths, in the
 // order the child writes them; each path runs in the writing direction.
@@ -4160,6 +4160,40 @@ function showSong(playing) {
   btn.classList.toggle('playing', playing);
   btn.setAttribute('aria-pressed', playing);
   btn.setAttribute('aria-label', playing ? 'לעצור את השיר' : 'לנגן את השיר של הגן');
+  dance(playing);
+}
+
+// While the song plays, Sivan's portrait gives way to her dancing: the DANCE_POSES pictures side by
+// side in images/sivan-dance.png, one pose per DANCE_BEAT (two beats of the song), each with a bounce.
+const DANCE_POSES = 8;
+const DANCE_BEAT = 0.7532;
+let danceTimer = 0;
+let danceSheet = null;
+
+function dance(on) {
+  const btn = $('sivan-hello');
+  const box = $('sivan-dance');
+  clearInterval(danceTimer);
+  btn.classList.remove('dancing');
+  if (!on) return;
+  if (!danceSheet) {
+    danceSheet = new Image();
+    danceSheet.src = 'images/sivan-dance.png';
+  }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = -1;
+  danceTimer = setInterval(() => {
+    if (!danceSheet.naturalWidth) return;   // still loading: the portrait stays
+    const pose = Math.floor(song.currentTime / DANCE_BEAT) % DANCE_POSES;
+    if (pose === last) return;
+    last = pose;
+    box.firstElementChild.style.backgroundPositionX = `${pose / (DANCE_POSES - 1) * 100}%`;
+    btn.classList.add('dancing');
+    if (box.animate && !calm) {
+      box.animate([{ transform: 'scale(1.05, 0.93)' }, { transform: 'scale(0.985, 1.02)', offset: 0.5 }, { transform: 'none' }],
+        { duration: 300, easing: 'ease-out' });
+    }
+  }, 50);
 }
 
 function stopSong() {

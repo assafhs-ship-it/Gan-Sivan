@@ -4,15 +4,15 @@
 // 'last' (the written final letter; the word is then shown beside the picture).
 // Each house: { letter, hook: [word, picture], words: [...] }. `hook` is the small memory aid.
 // Each word:  [word, picture, sound, vocalized text].
-//   picture   an emoji, or 'img:<path>' for the drawing images/<path>.svg
+//   picture   an emoji (or a digit), or 'img:<path>' for the drawing images/<path>.svg
 //   sound     audio/<sound>.m4a; recordings made for this game are in audio/houses/
 //   vocalized what audio/houses/ recordings were made from (other sounds belong to other games)
 // A house needs at least 9 different words; with more than 9, each game draws 9 of them.
 const HOUSE_GROUPS = [
   { by: 'first', houses: [
-    // שקית, שמיכה and שמלה are said with שׂ. Ready replacements with שׁ:
-    //   ['שועל', '🦊', 'words/21-3'],  ['שוטר', '👮', 'houses/policeman', 'שׁוֹטֵר'],  ['שופר', 'img:houses/shofar', 'houses/shofar', 'שׁוֹפָר'],
-    { letter: 'שׁ', hook: ['שיניים', 'img:houses/teeth'], words: [
+    // ש has no dot, so its house takes both sounds: שמש and also שקית, שמיכה, שמלה.
+    // Ready spare words: ['שועל', '🦊', 'words/21-3'],  ['שוטר', '👮', 'houses/policeman', 'שׁוֹטֵר'],  ['שופר', 'img:houses/shofar', 'houses/shofar', 'שׁוֹפָר'],
+    { letter: 'ש', hook: ['שתיים', '2'], words: [
       ['שעון', '⏰', 'words/21-2'],
       ['שולחן', 'img:think/table', 'cats/furniture-4'],
       ['שקית', 'img:houses/bag', 'houses/bag', 'שַׂקִּית'],
@@ -58,7 +58,7 @@ const HOUSE_GROUPS = [
     ] },
   ] },
   { by: 'first', houses: [
-    { letter: 'ו', hook: ['וו', 'img:houses/hook'], words: [
+    { letter: 'ו', hook: ['ורד', '🌹'], words: [
       ['ורד', '🌹', 'words/06-1'],
       ['וופל', '🧇', 'words/06-2'],
       ['וילון', 'img:houses/curtain', 'houses/curtain', 'וִילוֹן'],
@@ -69,7 +69,7 @@ const HOUSE_GROUPS = [
       ['ויטמינים', 'img:houses/vitamins', 'houses/vitamins', 'וִיטָמִינִים'],
       ['וידאו', 'img:houses/video', 'houses/video', 'וִידֵאוֹ'],
     ] },
-    { letter: 'ר', hook: ['רדיו', '📻'], words: [
+    { letter: 'ר', hook: ['רכבת', '🚂'], words: [
       ['רכבת', '🚂', 'words/20-1'],
       ['רובוט', '🤖', 'words/20-2'],
       ['רגל', '🦵', 'rhymes/40'],
@@ -80,7 +80,7 @@ const HOUSE_GROUPS = [
       ['רוכסן', 'img:houses/zipper', 'houses/zipper', 'רוֹכְסָן'],
       ['רקדנית', '💃', 'houses/dancer', 'רַקְדָנִית'],
     ] },
-    { letter: 'צ', hook: ['צנצנת', 'img:houses/jar'], words: [
+    { letter: 'צ', hook: ['צפרדע', '🐸'], words: [
       ['צב', '🐢', 'words/18-1'],
       ['ציפור', '🐦', 'words/18-2'],
       ['צפרדע', '🐸', 'words/18-3'],
@@ -91,7 +91,7 @@ const HOUSE_GROUPS = [
       ['צלחת', 'img:houses/plate', 'houses/plate', 'צַלַּחַת'],
       ['צוללת', 'img:houses/submarine', 'houses/submarine', 'צוֹלֶלֶת'],
     ] },
-    { letter: 'ג', hook: ['גדר', 'img:houses/fence'], words: [
+    { letter: 'ג', hook: ['גלידה', '🍦'], words: [
       ['גזר', '🥕', 'words/03-1'],
       ['גלידה', '🍦', 'words/03-2'],
       ['גמל', '🐫', 'words/03-3'],
@@ -104,7 +104,7 @@ const HOUSE_GROUPS = [
     ] },
   ] },
   { by: 'first', houses: [
-    { letter: 'פּ', hook: ['פה', '👄'], words: [
+    { letter: 'פּ', hook: ['פסנתר', '🎹'], words: [
       ['פיל', '🐘', 'words/17-1'],
       ['פרח', '🌸', 'words/17-2'],
       ['פרפר', '🦋', 'words/17-3'],
@@ -115,7 +115,7 @@ const HOUSE_GROUPS = [
       ['פטרייה', '🍄', 'houses/mushroom', 'פִּטְרִיָּה'],
       ['פעמון', '🔔', 'houses/bell', 'פַּעֲמוֹן'],
     ] },
-    { letter: 'כּ', hook: ['כף', '🥄'], words: [
+    { letter: 'כּ', hook: ['כפפה', 'img:houses/glove'], words: [
       ['כלב', '🐶', 'words/11-1'],
       ['כדור', '⚽', 'words/11-2'],
       ['כובע', '🎩', 'words/11-3'],
@@ -126,7 +126,7 @@ const HOUSE_GROUPS = [
       ['כתר', '👑', 'houses/crown', 'כֶּתֶר'],
       ['כפפות', '🧤', 'cats/clothes-7'],
     ] },
-    { letter: 'ס', hook: ['סל', '🧺'], words: [
+    { letter: 'ס', hook: ['ספר', '📕'], words: [
       ['סוס', '🐴', 'words/15-1'],
       ['סירה', '⛵', 'words/15-2'],
       ['ספר', '📕', 'words/15-3'],
@@ -137,7 +137,7 @@ const HOUSE_GROUPS = [
       ['סנאי', '🐿️', 'houses/squirrel', 'סְנָאִי'],
       ['סולם', 'img:houses/ladder', 'houses/ladder', 'סֻלָּם'],
     ] },
-    { letter: 'מ', hook: ['מגנט', '🧲'], words: [
+    { letter: 'מ', hook: ['מחדד', 'img:houses/sharpener'], words: [
       ['מטוס', '✈️', 'words/13-1'],
       ['מפתח', '🔑', 'words/13-2'],
       ['מטרייה', '☂️', 'words/13-3'],
@@ -150,7 +150,7 @@ const HOUSE_GROUPS = [
     ] },
   ] },
   { by: 'first', houses: [
-    { letter: 'ח', hook: ['חלון', 'img:houses/window'], words: [
+    { letter: 'ח', hook: ['חתול', '🐱'], words: [
       ['חתול', '🐱', 'words/08-1'],
       ['חזיר', '🐷', 'words/08-3'],
       ['חציל', '🍆', 'words/08-4'],
@@ -161,7 +161,7 @@ const HOUSE_GROUPS = [
       ['חיפושית', '🐞', 'houses/ladybug', 'חִפּוּשִׁית'],
       ['חביתה', '🍳', 'houses/omelette', 'חֲבִיתָה'],
     ] },
-    { letter: 'ת', hook: ['תיק', '🎒'], words: [
+    { letter: 'ת', hook: ['תמונה', '🖼️'], words: [
       ['תפוח', '🍎', 'words/22-1'],
       ['תות', '🍓', 'words/22-2'],
       ['תרנגול', '🐓', 'words/22-3'],
@@ -172,7 +172,7 @@ const HOUSE_GROUPS = [
       ['תפוז', '🍊', 'cats/fruit-6'],
       ['תירס', '🌽', 'cats/veg-3'],
     ] },
-    { letter: 'י', hook: ['ילד', '👦'], words: [
+    { letter: 'י', hook: ['ילדים', 'img:houses/children'], words: [
       ['יד', '✋', 'words/10-1'],
       ['ירח', '🌙', 'words/10-2'],
       ['ינשוף', '🦉', 'words/10-3'],
@@ -183,7 +183,7 @@ const HOUSE_GROUPS = [
       ['יתוש', '🦟', 'houses/mosquito', 'יַתּוּשׁ'],
       ['יויו', '🪀', 'cats/toys-2'],
     ] },
-    { letter: 'נ', hook: ['נדנדה', 'img:houses/swing'], words: [
+    { letter: 'נ', hook: ['נמלה', '🐜'], words: [
       ['נחש', '🐍', 'words/14-1'],
       ['נמלה', '🐜', 'words/14-2'],
       ['נר', '🕯️', 'words/14-3'],
@@ -196,7 +196,7 @@ const HOUSE_GROUPS = [
     ] },
   ] },
   { by: 'first', houses: [
-    { letter: 'ד', hook: ['דלת', '🚪'], words: [
+    { letter: 'ד', hook: ['דבש', '🍯'], words: [
       ['דג', '🐟', 'words/04-1'],
       ['דבורה', '🐝', 'words/04-2'],
       ['דוב', '🐻', 'words/04-3'],
@@ -207,7 +207,7 @@ const HOUSE_GROUPS = [
       ['דובדבן', '🍒', 'houses/cherry', 'דֻּבְדְּבָן'],
       ['דרקון', '🐲', 'houses/dragon', 'דְּרָקוֹן'],
     ] },
-    { letter: 'ז', hook: ['זכוכית מגדלת', '🔍'], words: [
+    { letter: 'ז', hook: ['זבוב', 'img:houses/fly'], words: [
       ['זברה', '🦓', 'words/07-1'],
       ['זאב', '🐺', 'words/07-2'],
       ['זחל', '🐛', 'words/07-3'],
@@ -218,7 +218,7 @@ const HOUSE_GROUPS = [
       ['זמרת', '👩‍🎤', 'houses/singer', 'זַמֶּרֶת'],
       ['זנב', 'img:houses/tail', 'houses/tail', 'זָנָב'],
     ] },
-    { letter: 'א', hook: ['אמבולנס', '🚑'], words: [
+    { letter: 'א', hook: ['אריה', '🦁'], words: [
       ['אריה', '🦁', 'words/01-1'],
       ['אבטיח', '🍉', 'words/01-2'],
       ['אננס', '🍍', 'words/01-3'],
@@ -229,7 +229,7 @@ const HOUSE_GROUPS = [
       ['ארמון', '🏰', 'rhymes/05'],
       ['אגס', '🍐', 'houses/pear', 'אַגָּס'],
     ] },
-    { letter: 'ל', hook: ['לילה', 'img:houses/night'], words: [
+    { letter: 'ל', hook: ['לטאה', '🦎'], words: [
       ['לב', '❤️', 'words/12-1'],
       ['לימון', '🍋', 'words/12-2'],
       ['לחם', '🍞', 'words/12-3'],
@@ -242,7 +242,7 @@ const HOUSE_GROUPS = [
     ] },
   ] },
   { by: 'first', houses: [
-    { letter: 'ה', hook: ['הר', '⛰️'], words: [
+    { letter: 'ה', hook: ['הגה', 'img:houses/steering'], words: [
       ['היפופוטם', '🦛', 'words/05-2'],
       ['הליקופטר', '🚁', 'houses/helicopter', 'הֶלִיקוֹפְּטֶר'],
       ['המבורגר', '🍔', 'houses/hamburger', 'הַמְבּוּרְגֶּר'],
@@ -253,7 +253,7 @@ const HOUSE_GROUPS = [
       ['הדס', 'img:houses/myrtle', 'houses/myrtle', 'הֲדַס'],
       ['הורים', 'img:houses/parents', 'houses/parents', 'הוֹרִים'],
     ] },
-    { letter: 'ק', hook: ['קומקום', 'img:houses/kettle'], words: [
+    { letter: 'ק', hook: ['קלף', '🃏'], words: [
       ['קוף', '🐵', 'words/19-1'],
       ['קשת', '🌈', 'words/19-2'],
       ['קיפוד', '🦔', 'words/19-3'],
@@ -266,7 +266,7 @@ const HOUSE_GROUPS = [
     ] },
   ] },
   { by: 'last', houses: [
-    { letter: 'ם', hook: ['ים', '🌊'], words: [
+    { letter: 'ם', hook: ['ענבים', '🍇'], words: [
       ['לחם', '🍞', 'words/12-3'],
       ['היפופוטם', '🦛', 'words/05-2'],
       ['משקפיים', '👓', 'rhymes/12'],
@@ -277,7 +277,7 @@ const HOUSE_GROUPS = [
       ['גשם', '🌧️', 'houses/rain', 'גֶּשֶׁם'],
       ['סולם', 'img:houses/ladder', 'houses/ladder', 'סֻלָּם'],
     ] },
-    { letter: 'ף', hook: ['עוף', '🍗'], words: [
+    { letter: 'ף', hook: ['תוף', '🥁'], words: [
       ['קוף', '🐵', 'words/19-1'],
       ['תוף', '🥁', 'rhymes/36'],
       ['אף', '👃', 'words/01-5'],
@@ -299,7 +299,7 @@ const HOUSE_GROUPS = [
       ['רץ', '🏃', 'houses/running', 'רָץ'],
       ['ניצוץ', '✨', 'houses/sparkle', 'נִיצוֹץ'],
     ] },
-    { letter: 'ן', hook: ['ענן', '☁️'], words: [
+    { letter: 'ן', hook: ['ליצן', '🤡'], words: [
       ['בלון', '🎈', 'words/02-1'],
       ['לימון', '🍋', 'words/12-2'],
       ['שעון', '⏰', 'words/21-2'],

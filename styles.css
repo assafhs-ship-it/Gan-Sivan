@@ -1781,6 +1781,12 @@ button.block.shake { animation: shake 0.4s ease; }
 .home-bubble b { display: block; font-family: 'Playpen Sans Hebrew', 'Varela Round', sans-serif; font-weight: 800; color: var(--coral); font-size: 1.35em; }
 #home .version { font-size: 0.8rem; color: #8a8cab; }
 @keyframes title-drop { from { transform: translateY(-50px) rotate(-12deg); opacity: 0; } }
+/* while the song plays: the dancing Sivan over the (hidden) portrait, so nothing else moves */
+.home-sivan-btn { position: relative; }
+.sivan-dance { position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 280 / 428; translate: -50% 0; display: none; transform-origin: 50% 100%; }
+.sivan-dance i { position: absolute; inset: 0; background: url('images/sivan-dance.png') 0 0 / 800% 100% no-repeat; }
+.home-sivan-btn.dancing > img { visibility: hidden; }
+.home-sivan-btn.dancing .sivan-dance { display: block; }
 @keyframes sivan-sway { 50% { transform: rotate(-2deg); } }
 
 /* wide screens: Sivan stands on the right at full height, everything else on the left */
