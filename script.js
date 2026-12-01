@@ -1,4 +1,4 @@
-const APP_VERSION = '6.4';
+const APP_VERSION = '6.8';
 
 // Each letter is drawn on a 200x200 board. `strokes` are SVG paths, in the
 // order the child writes them; each path runs in the writing direction.
@@ -1503,8 +1503,9 @@ function pickBeats(btn) {
 
 // A xylophone note for the k-th sound, each higher than the one before.
 const XYLOPHONE = [523.25, 587.33, 659.25, 783.99, 880];
+const xylophone = k => xylophoneNote(XYLOPHONE[k]);
 
-function xylophone(k) {
+function xylophoneNote(pitch, loudness = 1) {
   const ctx = getAudio();
   if (!ctx) return;
   const now = ctx.currentTime;
@@ -1513,9 +1514,9 @@ function xylophone(k) {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(XYLOPHONE[k] * mult, now);
+    osc.frequency.setValueAtTime(pitch * mult, now);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(volume * loudness, now + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
@@ -3699,6 +3700,136 @@ function pickChanged(btn) {
   }, 2300);
 }
 
+// ---------- What happened first? ----------
+
+// Three pictures of one story lie mixed up; the child taps them into three places, right to left,
+// in the order things happened, and then tells the story aloud (nothing is recorded or checked).
+// Each story's pictures, in order, are images/stories/<key>-1..3.svg; `steps` are their
+// descriptions. To add a story: three pictures and a line here.
+const STORIES = [
+  { key: 'tower',    steps: ['קובייה אחת', 'שתי קוביות זו על זו', 'מגדל של שלוש קוביות'] },
+  { key: 'drawing',  steps: ['דף ריק', 'פרח מצויר בקווים', 'הפרח צבוע'] },
+  { key: 'plant',    steps: ['זרע בכף היד', 'משקים את האדמה בעציץ', 'נבט צומח בעציץ'] },
+  { key: 'puzzle',   steps: ['חלקי פאזל מפוזרים', 'פאזל מורכב חלקית', 'פאזל שלם של בית'] },
+  { key: 'doughnut', steps: ['סופגנייה שלמה', 'סופגנייה אחרי ביס אחד', 'חצי סופגנייה'] },
+  { key: 'balloon',  steps: ['בלון ריק', 'בלון מנופח ופתוח', 'בלון קשור בסרט'] },
+];
+const STORY_WORDS = ['בהתחלה', 'אחר כך', 'בסוף'];
+// Xylophone notes: placing a picture in places 1-3, and taking one back.
+const STORY_NOTES = [523.25, 659.25, 783.99], STORY_BACK = 392;
+const storyPic = (story, step) => `images/stories/${story.key}-${step + 1}.svg`;
+
+let before = null;
+
+function startBefore() {
+  // A new random order of stories, not opening with the story just played.
+  const last = before ? before.queue[before.round] : null;
+  let queue;
+  do { queue = shuffle([...STORIES]); } while (queue[0] === last);
+  before = { queue, round: 0, solved: false };
+  $('before-done').hidden = true;
+  $('before-play').hidden = false;
+  ['bravo', 'q-story', 'q-story-retry', 'q-story-tell'].forEach(preload);
+  STORIES.forEach(story => story.steps.forEach((_, k) => { new Image().src = storyPic(story, k); }));
+  nextBeforeStory();
+  const b = before;
+  setTimeout(() => { if (before === b && b.round === 0 && !b.solved) sayStoryHint(); }, 400);
+}
+
+function nextBeforeStory() {
+  const b = before;
+  const story = b.queue[b.round];
+  b.solved = false;
+  let mixed;
+  do { mixed = shuffle([0, 1, 2]); } while (mixed.every((step, k) => step === k));
+
+  renderDots('before-dots', b.round, b.queue.length);
+  $('before-play').classList.remove('solved');
+  $('before-hint').textContent = 'לחצו על התמונות בסדר הנכון.';
+  $('before-slots').innerHTML = STORY_WORDS.map((word, k) =>
+    `<li class="before-place"><span class="before-word">${word}</span><div class="before-slot" data-k="${k}"><b aria-hidden="true">${k + 1}</b></div></li>`).join('');
+  $('before-pool').innerHTML = mixed.map(step =>
+    `<div class="before-cell" data-step="${step}"><button class="before-card" type="button" data-step="${step}">` +
+    `<img src="${storyPic(story, step)}" alt="${story.steps[step]}" draggable="false"></button></div>`).join('');
+  $('before-next').textContent = b.round + 1 < b.queue.length ? 'לסיפור הבא ⬅' : 'סיימנו! ⭐';
+  beforeMessage('');
+  updateBefore();
+}
+
+const beforeSlots = () => [...document.querySelectorAll('#before-slots .before-slot')];
+const beforePlaced = () => beforeSlots().map(slot => slot.querySelector('.before-card'));
+
+function updateBefore() {
+  $('before-check').disabled = before.solved || beforePlaced().some(card => !card);
+  $('before-check').hidden = before.solved;
+  $('before-next').hidden = !before.solved;
+}
+
+function beforeMessage(text, kind = '') {
+  $('before-msg').textContent = text;
+  $('before-msg').className = `before-msg ${kind}`;
+}
+
+function sayStoryHint() {
+  if (!before) return;
+  if (before.solved) play('q-story-tell', 'ספרו מה קרה לפי הסדר');
+  else play('q-story', 'לחצו על התמונות בסדר הנכון');
+}
+
+// A card in the pool goes to the next free place; a card already placed goes back to the pool.
+function tapStoryCard(card, byKeyboard) {
+  const b = before;
+  if (!b || b.solved) return;
+  const placed = card.closest('.before-slot');
+  const target = placed
+    ? document.querySelector(`#before-pool .before-cell[data-step="${card.dataset.step}"]`)
+    : beforeSlots().find(slot => !slot.querySelector('.before-card'));
+  if (!target) return;
+  if (placed) xylophoneNote(STORY_BACK, 0.8);
+  else xylophoneNote(STORY_NOTES[+target.dataset.k]);
+  target.appendChild(card);
+  restartAnimation(card, 'land');
+  if (byKeyboard) card.focus();
+  beforeMessage('');
+  updateBefore();
+}
+
+function checkBefore() {
+  const b = before;
+  const cards = beforePlaced();
+  if (!b || b.solved || cards.some(card => !card)) return;
+
+  if (!cards.every((card, k) => +card.dataset.step === k)) {
+    boop();
+    restartAnimation($('before-slots'), 'shake');
+    beforeMessage('נסו שוב. איזו תמונה צריכה להיות ראשונה?', 'bad');
+    setTimeout(() => { if (before === b && !b.solved) play('q-story-retry', 'נסו שוב. איזו תמונה צריכה להיות ראשונה?'); }, 400);
+    return;
+  }
+
+  // Right: the pictures stay, the three words appear above them, and the child tells the story.
+  // (No ding(): Sivan's celebration would cover the pictures and talk over the storytelling.)
+  b.solved = true;
+  const round = b.round;
+  const still = () => before === b && b.solved && b.round === round;
+  renderDots('before-dots', b.round + 1, b.queue.length);
+  $('before-play').classList.add('solved');
+  $('before-hint').textContent = 'ספרו מה קרה לפי הסדר.';
+  beforeMessage('כל הכבוד! 🌟', 'good');
+  cards.forEach(card => { card.disabled = true; });
+  updateBefore();
+  [0, 1, 2].forEach(k => setTimeout(() => { if (still()) starDing(k * 2); }, k * 180));
+  setTimeout(() => { if (still()) play('bravo', 'כל הכבוד'); }, 800);
+}
+
+function leaveBeforeStory() {
+  const b = before;
+  if (!b || !b.solved) return;
+  if (b.round + 1 >= b.queue.length) { finishGame('before'); return; }
+  b.round++;
+  nextBeforeStory();
+}
+
 // ---------- Greeting ----------
 
 // Sivan's greeting on the landing page follows the clock: morning 05–12, noon 12–17, evening otherwise.
@@ -3821,6 +3952,7 @@ function route() {
   opp = null;
   shadow = null;
   changed = null;
+  before = null;
   const changedLevel = hash.match(/^changed-([346])$/);
   shfind = null;
   shobject = null;
@@ -3849,6 +3981,9 @@ function route() {
   } else if (hash === 'shadow') {
     show('shadow-game');
     startShadow();
+  } else if (hash === 'before') {
+    show('before-game');
+    startBefore();
   } else if (changedLevel) {
     show('changed-game');
     startChanged(+changedLevel[1]);
@@ -4202,6 +4337,14 @@ $('opp-cards').addEventListener('click', e => {
 $('shadow-again').addEventListener('click', startShadow);
 $('shadow-pic').addEventListener('click', () => play('q-shadow', 'צל של מה?'));
 $('shadow-cards').addEventListener('click', e => { const b = e.target.closest('.pic'); if (b) pickShadow(b); });
+$('before-again').addEventListener('click', startBefore);
+$('before-speak').addEventListener('click', sayStoryHint);
+$('before-check').addEventListener('click', checkBefore);
+$('before-next').addEventListener('click', leaveBeforeStory);
+$('before-play').addEventListener('click', e => {
+  const card = e.target.closest('.before-card');
+  if (card) tapStoryCard(card, e.detail === 0);
+});
 $('changed-again').addEventListener('click', () => { if (changed) startChanged(changed.level); });
 $('changed-row').addEventListener('click', e => { const b = e.target.closest('.pic'); if (b) pickChanged(b); });
 $('song-btn').addEventListener('click', toggleSong);

@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet">
   <!-- the site title only: a child's-handwriting font, loaded just for its letters -->
   <link href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Hebrew:wght@800&text=%D7%94%D7%92%D7%9F%20%D7%A9%D7%9C%20%D7%A1%D7%99%D7%95%D7%9F&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6.4">
+  <link rel="stylesheet" href="styles.css?v=6.8">
 </head>
 <body>
 
@@ -928,7 +928,7 @@
       <h2>חשיבה</h2>
       <span class="topbar-spacer"></span>
     </div>
-    <nav class="menu menu-grid menu-cols-4" aria-label="תרגילי חשיבה">
+    <nav class="menu menu-grid" aria-label="תרגילי חשיבה">
       <a class="menu-card menu-teal" href="#cats">
         <span class="menu-icon" aria-hidden="true">🗂️</span>
         <span class="menu-title">קטגוריות</span>
@@ -944,6 +944,10 @@
       <a class="menu-card menu-pink" href="#changed">
         <span class="menu-icon" aria-hidden="true">👀</span>
         <span class="menu-title">מה השתנה?</span>
+      </a>
+      <a class="menu-card menu-purple" href="#before">
+        <span class="menu-icon" aria-hidden="true">🌱</span>
+        <span class="menu-title">מה קרה קודם?</span>
       </a>
     </nav>
   </section>
@@ -1045,6 +1049,37 @@
       <div class="done-text">כל הכבוד!</div>
       <div class="done-actions">
         <button class="btn btn-go" id="changed-again" type="button">🔄 שוב</button>
+        <a class="btn" href="#" aria-label="לדף הבית">🏠</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- What happened first? -->
+  <section id="before-game" class="screen" hidden>
+    <div class="topbar">
+      <a class="btn btn-round" href="#think" aria-label="חזרה">✖</a>
+      <h2>מה קרה קודם?</h2>
+      <span class="topbar-spacer"></span>
+    </div>
+    <div class="dots" id="before-dots" aria-hidden="true"></div>
+    <div class="order-play before-play" id="before-play">
+      <div class="before-instr">
+        <button class="btn btn-round before-speak" id="before-speak" type="button" aria-label="להשמיע את ההוראה">🔊</button>
+        <p class="before-hint" id="before-hint"></p>
+      </div>
+      <ol class="before-row" id="before-slots" aria-label="סדר התמונות, מימין לשמאל"></ol>
+      <div class="before-row" id="before-pool" role="group" aria-label="תמונות לבחירה"></div>
+      <p class="before-msg" id="before-msg" role="status"></p>
+      <div class="before-actions">
+        <button class="btn btn-go" id="before-check" type="button" disabled>בדקו</button>
+        <button class="btn btn-go" id="before-next" type="button" hidden>לסיפור הבא ⬅</button>
+      </div>
+    </div>
+    <div class="order-done" id="before-done" hidden>
+      <div class="done-stars" aria-hidden="true">⭐⭐⭐⭐⭐</div>
+      <div class="done-text">כל הכבוד!</div>
+      <div class="done-actions">
+        <button class="btn btn-go" id="before-again" type="button">🔄 שוב</button>
         <a class="btn" href="#" aria-label="לדף הבית">🏠</a>
       </div>
     </div>
@@ -1593,6 +1628,6 @@
   <!-- Sivan's celebration, shown every few right answers -->
   <div class="cheer-layer" id="cheer" aria-live="polite"></div>
 
-  <script src="script.js?v=6.4"></script>
+  <script src="script.js?v=6.8"></script>
 </body>
 </html>
