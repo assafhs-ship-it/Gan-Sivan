@@ -105,8 +105,8 @@ Seven exercises. Three are the letter games run with numbers; four are their own
 
 ## How many sounds (כמה צלילים?)
 
-- A picture is shown and its word spoken (tap it to hear it again); the child picks how many צלילים the word has, from cards 2–5 that also show that many dots. After a right answer the word is said again and counted out with one dot and a tap sound per צליל.
-- A צליל is a consonant with its vowel, as taught in kindergarten: כֶּ-לֶ-ב is 3, אֲ-נָ-נָ-ס is 4. A ו or י that is only a vowel and a silent final ה don't count (בָּ-לוֹ-ן 3, בָּ-נָ-נָה 3). The words and their counts are in `BEATS`, drawn from `WORDS` so their recordings already exist; מספריים (6) is left out. Each round has a different count from the one before.
+- A picture is shown and its word spoken (tap it to hear it again); the child picks how many צלילים the word has, from cards 2–5 that also show that many dots. After a right answer the word is said again and the letters of each צליל appear one by one, a tile per צליל with a xylophone note that rises with each one (`xylophone(k)`) (נר → נ, ר; בלון → ב, לו, ן); a celebration due then waits (`cheerDelay`) until all are shown.
+- A צליל is a consonant with its vowel, as taught in kindergarten: כֶּ-לֶ-ב is 3, אֲ-נָ-נָ-ס is 4. A ו or י that is only a vowel and a silent final ה don't count (בָּ-לוֹ-ן 3, בָּ-נָ-נָה 3). The words are in `BEATS`, split into their צלילים with hyphens (ב-לו-ן; the count is the number of parts), drawn from `WORDS` so their recordings already exist; מספריים (6) is left out. Each round has a different count from the one before.
 - It uses the number games' shared pieces (`answerCard`, `finishGame`, `NUM_ROUNDS`, the `.num-game` screen) and the `.picture-card` button.
 
 ## Letter road (מסלול האותיות)

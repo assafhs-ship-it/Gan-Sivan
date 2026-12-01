@@ -985,8 +985,9 @@ button.obj { cursor: pointer; touch-action: manipulation; }
   letter-spacing: 0.05em;
   color: var(--coral);
 }
-.clap-row { display: flex; justify-content: center; gap: 10px; min-height: clamp(2.2rem, 7vw, 3.6rem); }
-.clap-row i { width: clamp(1.6rem, 5vw, 2.6rem); aspect-ratio: 1; border-radius: 50%; background: var(--coral); animation: pop 0.3s ease; }
+/* after a right answer: the letters of each sound, one tile per sound, right to left */
+.clap-row { --s: clamp(3rem, 9vw, 5rem); display: flex; justify-content: center; gap: clamp(8px, 1.8vw, 16px); min-height: var(--s); }
+.clap-row i { min-width: var(--s); height: var(--s); padding: 0 0.15em; display: grid; place-items: center; border-radius: 18px; background: var(--coral); color: var(--white); font-style: normal; font-size: calc(var(--s) * 0.62); line-height: 1; box-shadow: 0 5px 0 rgba(43, 45, 91, 0.2); animation: pop 0.3s ease; }
 .clap-row i:nth-child(2n) { background: var(--blue); }
 .clap-row i:nth-child(3n) { background: var(--green); }
 

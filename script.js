@@ -1,4 +1,4 @@
-const APP_VERSION = '6.2';
+const APP_VERSION = '6.4';
 
 // Each letter is drawn on a 200x200 board. `strokes` are SVG paths, in the
 // order the child writes them; each path runs in the writing direction.
@@ -1418,20 +1418,22 @@ function pickAdd(btn) {
 
 // ---------- How many sounds ----------
 
-// Words from WORDS sorted by how many sounds (צלילים) they have, as taught in kindergarten:
-// every consonant with its vowel is one sound — כֶּ-לֶ-ב is 3, אֲ-נָ-נָ-ס is 4. A ו or י that
-// is only a vowel and a silent final ה don't count (בָּ-לוֹ-ן is 3, בָּ-נָ-נָה is 3).
-const BEATS = {
-  2: 'אף דג דוב הר יד לב נר סוס סירה עץ עוגה פיל פרה פיצה צב קוף תות',
-  3: 'אריה אוזן בלון בננה בית גזר גלידה גמל גיטרה דבורה דלת ורד וופל זברה זאב זחל חתול חזיר חציל טווס ירח ' +
-     'כלב כדור כובע כוכב לימון לחם מטוס נחש נמלה נעל ספר פרח ציפור קשת קיפוד קובייה רובוט רדיו שמש שעון שועל תפוח תינוק',
-  4: 'אבטיח אננס ברווז חילזון טלפון ינשוף מפתח מטרייה סוכרייה עכבר ענבים עיפרון פרפר רכבת שוקולד',
-  5: 'היפופוטם טרקטור לווייתן צפרדע תרנגול',
-};
-const BEAT_WORDS = Object.entries(BEATS).flatMap(([beats, words]) => words.split(' ').map(text => {
+// Words from WORDS split into their sounds (צלילים), as taught in kindergarten: every consonant
+// with its vowel is one sound — כ-ל-ב is 3, א-נ-נ-ס is 4. A ו or י that is only a vowel and a
+// silent final ה belong to the sound before them (ב-לו-ן is 3, ב-נ-נה is 3).
+const BEATS = [
+  'א-ף ד-ג דו-ב ה-ר י-ד ל-ב נ-ר סו-ס סי-רה ע-ץ עו-גה פי-ל פ-רה פי-צה צ-ב קו-ף תו-ת',
+  'א-ר-יה או-ז-ן ב-לו-ן ב-נ-נה ב-י-ת ג-ז-ר ג-לי-דה ג-מ-ל גי-ט-רה ד-בו-רה ד-ל-ת ו-ר-ד וו-פ-ל ז-ב-רה ז-א-ב ז-ח-ל ח-תו-ל ח-זי-ר ח-צי-ל ט-וו-ס י-ר-ח כ-ל-ב כ-דו-ר כו-ב-ע',
+  'כו-כ-ב לי-מו-ן ל-ח-ם מ-טו-ס נ-ח-ש נ-מ-לה נ-ע-ל ס-פ-ר פ-ר-ח צי-פו-ר ק-ש-ת קי-פו-ד קו-בי-יה רו-בו-ט ר-ד-יו ש-מ-ש ש-עו-ן שו-ע-ל ת-פו-ח תי-נו-ק',
+  'א-ב-טי-ח א-נ-נ-ס ב-ר-וו-ז חי-ל-זו-ן ט-ל-פו-ן י-נ-שו-ף מ-פ-ת-ח מ-ט-רי-יה סו-כ-רי-יה ע-כ-ב-ר ע-נ-בי-ם עי-פ-רו-ן פ-ר-פ-ר ר-כ-ב-ת שו-קו-ל-ד',
+  'הי-פו-פו-ט-ם ט-ר-ק-טו-ר ל-וו-יי-ת-ן צ-פ-ר-ד-ע ת-ר-נ-גו-ל',
+];
+const BEAT_WORDS = BEATS.flatMap(line => line.split(' ')).map(split => {
+  const parts = split.split('-');
+  const text = parts.join('');
   const letter = LETTERS.findIndex(l => l.ch === text[0]);
-  return { beats: +beats, text, letter, word: WORDS[letter].findIndex(w => w[0] === text) };
-}));
+  return { beats: parts.length, parts, text, letter, word: WORDS[letter].findIndex(w => w[0] === text) };
+});
 const BEATS_MIN = 2;
 const BEATS_MAX = 5;
 
@@ -1472,28 +1474,53 @@ function sayBeatsWord() {
 function pickBeats(btn) {
   const b = beats;
   if (!b || b.locked || btn.classList.contains('off')) return;
-  if (!answerCard(btn, b.item.beats, 'beats-cards')) {
+  const allShown = 1400 + b.item.beats * 600;
+  cheerDelay = allShown + 900;
+  const right = answerCard(btn, b.item.beats, 'beats-cards');
+  cheerDelay = CHEER_DELAY;
+  if (!right) {
     setTimeout(() => { if (beats === b && !b.locked) sayBeatsWord(); }, 700);
     return;
   }
 
-  // Count the word out: the word once more, then one dot and one tap sound per צליל.
+  // Count the word out: the word once more, then the letters of each צליל, one by one, each
+  // with a rising xylophone note. (A celebration due now waits until they have all been shown.)
   b.locked = true;
   b.round++;
   renderDots('beats-dots', b.round, NUM_ROUNDS);
   setTimeout(() => { if (beats === b) sayBeatsWord(); }, 350);
-  for (let k = 0; k < b.item.beats; k++) {
-    setTimeout(() => {
-      if (beats !== b) return;
-      $('beats-claps').insertAdjacentHTML('beforeend', '<i></i>');
-      popSound();
-    }, 1400 + k * 450);
-  }
+  b.item.parts.forEach((letters, k) => setTimeout(() => {
+    if (beats !== b) return;
+    $('beats-claps').insertAdjacentHTML('beforeend', `<i>${letters}</i>`);
+    xylophone(k);
+  }, 1400 + k * 600));
   setTimeout(() => {
     if (beats !== b) return;
     if (b.round >= NUM_ROUNDS) finishGame('beats');
     else nextBeatsRound();
-  }, 2600 + b.item.beats * 450);
+  }, allShown + 2200);
+}
+
+// A xylophone note for the k-th sound, each higher than the one before.
+const XYLOPHONE = [523.25, 587.33, 659.25, 783.99, 880];
+
+function xylophone(k) {
+  const ctx = getAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  // the note and a short bright overtone, for the strike of the mallet
+  [[1, 0.28, 0.5], [4, 0.07, 0.14]].forEach(([mult, volume, seconds]) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(XYLOPHONE[k] * mult, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + seconds + 0.03);
+  });
 }
 
 // ---------- Spell the picture ----------
@@ -2639,6 +2666,8 @@ const CHEER_MIN = 3, CHEER_MAX = 6;
 const CHEER_MS = 5200;                 // how long it stays on screen
 const CHEER_KINDS = ['peek', 'spotlight', 'medal'];
 
+const CHEER_DELAY = 900;               // ms from a right answer to its celebration
+let cheerDelay = CHEER_DELAY;          // an exercise with longer feedback raises it for its answer
 let cheerCount = 0;
 let cheerAt = CHEER_MIN + Math.floor(Math.random() * (CHEER_MAX - CHEER_MIN + 1));
 let cheerTimer = 0;
@@ -2648,7 +2677,7 @@ function cheerTick() {
   if (++cheerCount < cheerAt) return;
   cheerCount = 0;
   cheerAt = CHEER_MIN + Math.floor(Math.random() * (CHEER_MAX - CHEER_MIN + 1));
-  setTimeout(celebrate, 900);          // after the answer's own feedback
+  setTimeout(celebrate, cheerDelay);   // after the answer's own feedback
 }
 
 function stopCheer() {
