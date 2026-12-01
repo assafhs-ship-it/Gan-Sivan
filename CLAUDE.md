@@ -34,7 +34,7 @@ Each letter is `{ ch, name, strokes }` on a 200×200 board. `strokes` are SVG pa
 
 - `buildLetter()` draws the layers (blue outline, white channel, dashed guide, arrows, number badges, paint, star). The paint is the stroke path itself, revealed with `stroke-dasharray`.
 - `follow()` moves the paint to the point of the current stroke nearest the pointer, forwards only, at most `LOOKAHEAD` ahead and only within `TOLERANCE`. The look-ahead is what gets it round sharp corners; a plain step-by-step check stalls there.
-- Sound goes through Web Audio, unlocked by any tap, because a letter is finished during a drag and iPad Safari won't start an `<audio>` element from a drag. Fallbacks: `<audio>` (when opened as a local file), then the browser's speech synthesis.
+- Sound goes through Web Audio, unlocked by any tap, because a letter is finished during a drag and iPad Safari won't start an `<audio>` element from a drag. Fallbacks: `<audio>` (when opened as a local file), then the browser's speech synthesis. `navigator.audioSession.type = 'playback'` keeps an iPad's silent mode from muting it; `getAudio()` resumes any context that isn't running (iPads also use `interrupted`), `wakeAudio()` replaces one that stays stuck after a tap, and `play()` waits for a clip that is still downloading.
 - `openLetter(idx)` is the letter-picker entry; it and the name game both go through `startTrace(letter, audio, extra)`. `trace.reopen` restarts the current letter (🧽), `trace.onDone` replaces the normal ending.
 - Finished letters are remembered per device in `localStorage` (`gan-letters-v1`) and get a star in the picker.
 

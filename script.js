@@ -1,4 +1,4 @@
-const APP_VERSION = '6.8';
+const APP_VERSION = '6.9';
 
 // Each letter is drawn on a 200x200 board. `strokes` are SVG paths, in the
 // order the child writes them; each path runs in the writing direction.
@@ -109,33 +109,54 @@ function markDone(idx, key = STORAGE_KEY) {
 // ---------- Sound ----------
 
 let audioCtx = null;
-const buffers = {};
+let audioStuck = false;   // the context stopped producing sound: replace it at the next tap
+const buffers = {};       // decoded clips, ready to play
+const loading = {};       // clips on their way: name -> promise
+
+// On an iPad the sound counts as media, so silent mode doesn't mute it (Safari 16.4 and later).
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 
 function getAudio() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) audioCtx = new AC();
   }
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  // 'suspended', or 'interrupted' on an iPad after a call, a lock or another app's sound
+  if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
   return audioCtx;
 }
 
-// Browsers only allow sound after a touch or click, so wake the audio on every one.
+// Browsers only allow sound after a touch or click, so wake the audio on every one. A context that
+// still isn't running, or whose clock stands still, shortly after a tap is replaced at the next one.
+function wakeAudio() {
+  if (audioStuck) {
+    audioStuck = false;
+    try { audioCtx.close().catch(() => {}); } catch {}
+    audioCtx = null;
+  }
+  const ctx = getAudio();
+  if (!ctx) return;
+  const clock = ctx.currentTime;
+  setTimeout(() => {
+    if (ctx === audioCtx && !document.hidden && (ctx.state !== 'running' || ctx.currentTime === clock)) audioStuck = true;
+  }, 600);
+}
 ['pointerdown', 'pointerup', 'touchend', 'click'].forEach(type =>
-  document.addEventListener(type, getAudio, { capture: true, passive: true }));
+  document.addEventListener(type, wakeAudio, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && audioCtx) getAudio(); });
 
 const audioUrl = name => `audio/${name}.m4a`;
 const letterAudio = idx => String(idx + 1).padStart(2, '0');
 
 function preload(name) {
   const ctx = getAudio();
-  if (!ctx || name in buffers) return;
-  buffers[name] = null;
-  fetch(audioUrl(name))
+  if (!ctx || buffers[name] || loading[name]) return;
+  loading[name] = fetch(audioUrl(name))
     .then(r => r.arrayBuffer())
     .then(data => new Promise((ok, fail) => ctx.decodeAudioData(data, ok, fail)))
     .then(buf => { buffers[name] = buf; })
-    .catch(() => {});
+    .catch(() => {})
+    .then(() => { delete loading[name]; });
 }
 
 function speak(text) {
@@ -148,14 +169,33 @@ function speak(text) {
 
 function play(name, fallbackText) {
   const ctx = getAudio();
-  if (ctx && buffers[name]) {
+  const plain = () => new Audio(audioUrl(name)).play().catch(() => speak(fallbackText));
+  if (!ctx || audioStuck) { plain(); return; }
+  if (buffers[name]) { playBuffer(ctx, name, plain); return; }
+  if (!loading[name]) { plain(); return; }
+  // Still downloading: play it when it arrives, unless the child has moved on meanwhile.
+  const screen = location.hash;
+  const asked = Date.now();
+  loading[name].then(() => {
+    if (location.hash !== screen || Date.now() - asked > 4000) return;
+    if (buffers[name] && audioCtx) playBuffer(audioCtx, name, plain);
+    else plain();
+  });
+}
+
+// Plays a clip now, or as soon as the context wakes up; if it doesn't, plays it the plain way.
+function playBuffer(ctx, name, plain) {
+  const start = () => {
     const src = ctx.createBufferSource();
     src.buffer = buffers[name];
     src.connect(ctx.destination);
     src.start();
-    return;
-  }
-  new Audio(audioUrl(name)).play().catch(() => speak(fallbackText));
+  };
+  if (ctx.state === 'running') { start(); return; }
+  let done = false;
+  const once = fn => () => { if (!done) { done = true; fn(); } };
+  ctx.resume().then(once(start), once(plain));
+  setTimeout(once(plain), 700);
 }
 
 function ding() {
