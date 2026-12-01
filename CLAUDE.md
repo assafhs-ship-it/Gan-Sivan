@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The children can't read: keep text minimal, targets big, and feedback visual and spoken.
 
-**Every change request bumps the version by 0.1**, even one that only touches `index.html`: bump `APP_VERSION` at the top of `script.js` (shown on the landing page) and the `?v=` number on `styles.css` and `script.js` in `index.html`. GitHub Pages caches for 10 minutes and iPad Safari will otherwise pair a fresh page with a stale script.
+**Every change request bumps the version by 0.1**, even one that only touches `index.html`: bump `APP_VERSION` at the top of `script.js` (shown on the landing page) and the `?v=` number on `styles.css`, `houses.js` and `script.js` in `index.html`. GitHub Pages caches for 10 minutes and iPad Safari will otherwise pair a fresh page with a stale script.
 
 ## Files
 
@@ -24,7 +24,7 @@ The children can't read: keep text minimal, targets big, and feedback visual and
 
 ## Adding an exercise
 
-The exercise menus are coloured `.menu-card` tiles in a centred `.menu-grid`, ordered by topic (writing, recognising, sounds and words, then the games). Pick the column count so the rows come out even: the letters menu has eighteen tiles in the default three columns (six rows, icon above the name, the page scrolls); the numbers menu has eleven and uses `.menu-cols-4` (four, four and three); the shapes menu has twelve and uses `.menu-cols-4` (three rows of four). Add a `.menu-card` link to the subject's menu, a new `<section class="screen">`, and a branch in `route()`. The games share `.level-menu`/`.level-card` (level picker), `.dots` + `renderDots()` (round progress), `.order-play` and `.order-done` (finish panel). Every finish goes through `finishGame(prefix)` (see Finish screen below).
+The exercise menus are coloured `.menu-card` tiles in a centred `.menu-grid`, ordered by topic (writing, recognising, sounds and words, then the games). Pick the column count so the rows come out even: the letters menu has nineteen tiles and uses `.menu-cols-4` (four rows of four and one of three, the page scrolls); the numbers menu has eleven and uses `.menu-cols-4` (four, four and three); the shapes menu has twelve and uses `.menu-cols-4` (three rows of four). Add a `.menu-card` link to the subject's menu, a new `<section class="screen">`, and a branch in `route()`. The games share `.level-menu`/`.level-card` (level picker), `.dots` + `renderDots()` (round progress), `.order-play` and `.order-done` (finish panel). Every finish goes through `finishGame(prefix)` (see Finish screen below).
 
 ## Letters (`LETTERS`)
 
@@ -52,6 +52,15 @@ Each letter is `{ ch, name, strokes }` on a 200×200 board. `strokes` are SVG pa
 - Distractors come from other letters, never one in the same `SOUND_ALIKE` group (א/ע/ה, כ/ק, ט/ת), since the children go by sound. For the same reason every word must start with its letter's usual sound (no שׂ words under ש).
 - Tapping any picture says its word, right or wrong; a wrong one also shakes. The letter name is spoken when a round starts and from 🔊.
 
+## House of sounds (בית הצלילים)
+
+- `#houses` lists seven groups of letters (`#houses-1` … `#houses-7`, one `#houses-game` screen); each letter of a group is a house with a small memory aid. Pictures are sorted into the houses by tapping: by opening letter in groups 1–6, by the written final letter in group 7, where the word is shown beside the picture.
+- All data is in `houses.js` (`HOUSE_GROUPS`, loaded before `script.js`; the format is explained at its top): exactly 9 words per house, 27 houses. Recordings come from `audio/words`, `audio/cats` and `audio/rhymes` where the word already existed; the rest are in `audio/houses/` (Google voice, from the vocalized text in the row) with drawings in `images/houses/` (100 × 100, ink outline). The instructions are `q-house` and `q-house-last`; their length is `ms` in `HOUSE_ASK`.
+- שקית, שמיכה and שמלה (said with שׂ) are in the שׁ house because Assaf's list has them; ready שׁ replacements are in a comment there.
+- `HOUSE_ROUNDS` (3) rounds of `HOUSE_PER_ROUND` (3) words per house, mixed; no word repeats. After each round a break panel (next round, or back to the groups); after the last, `finishGame('houses')` with the houses and their nine pictures instead of Sivan's stage (the houses drop in with the star notes). The panels are `.order-done`, so no celebration covers them; `leaveHouses()` hides them when the screen is left.
+- Right: the picture flies into the house (`flyToHouse`) and the next word comes (after Sivan's celebration, if one is due). Wrong: the house shakes with a `boop()`, the picture stays, the word is said again; no house is ever blocked.
+- `hush()` cuts the clip now speaking (`cutVoice`, set by `play()`), so the long instruction never talks over an answer.
+
 ## Letter names (שמות האותיות)
 
 - A round speaks a letter's name and shows 2, 3 or 4 letter cards (the level); the child taps the letter that was named. A game is `NAMES_ROUNDS` (5) rounds with a different letter each round.
@@ -78,7 +87,7 @@ Each letter is `{ ch, name, strokes }` on a 200×200 board. `strokes` are SVG pa
 - Only the voice gives the letter; the small 🔊 repeats it. The marks next to it show how many are left to pop.
 - One `setInterval` per game calls `spawnBalloon()`; it clears itself when `pop` no longer points at its game, so leaving the screen needs no cleanup. About one balloon in three is a right one (never more than three wrong in a row), and a balloon avoids the lanes of the previous two.
 - A balloon is a `<button>` that rises with the `rise` animation (`--travel` is the sky's height, set when it is created) and removes itself on `animationend`; the inner `.balloon-body` sways. Pops are taken on `pointerdown`, not `click`, because the target is moving.
-- Right: it bursts with `popSound()`. Wrong: it wobbles with a `boop()`, stays, and the name is spoken again. A missed right balloon just floats away; more keep coming.
+- Right: it bursts with a rising bubble (`bubbleSound()`). Wrong: it wobbles with two wooden knocks (`knockSound()`), stays, and the name is spoken again. A missed right balloon just floats away; more keep coming.
 - The reduced-motion rule in `styles.css` excludes `.balloon`, since the game cannot work without the rise.
 
 ## My name (השם שלי)

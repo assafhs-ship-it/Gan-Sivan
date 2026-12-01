@@ -1,4 +1,4 @@
-const APP_VERSION = '7.1';
+const APP_VERSION = '7.3';
 
 // Each letter is drawn on a 200x200 board. `strokes` are SVG paths, in the
 // order the child writes them; each path runs in the writing direction.
@@ -171,11 +171,26 @@ function speak(text) {
 // by an element first; Web Audio is used when Safari refuses one (no tap just before).
 const isSafari = /^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent);
 
+let cutVoice = null;   // stops the clip that is speaking now
+
+function hush() {
+  if (cutVoice) cutVoice();
+  cutVoice = null;
+}
+
+// Plays a clip with an audio element; `failed` runs if the browser refuses it (not if it was cut).
+function playElement(name, failed) {
+  const el = new Audio(audioUrl(name));
+  let cut = false;
+  cutVoice = () => { cut = true; el.pause(); };
+  el.play().catch(() => { if (!cut) failed(); });
+}
+
 function play(name, fallbackText) {
   if (!isSafari) { playWebAudio(name, fallbackText); return; }
   const ctx = getAudio();
   preload(name);   // for the fallback
-  new Audio(audioUrl(name)).play().catch(() => {
+  playElement(name, () => {
     if (ctx) playWebAudio(name, fallbackText);
     else speak(fallbackText);
   });
@@ -183,15 +198,17 @@ function play(name, fallbackText) {
 
 function playWebAudio(name, fallbackText) {
   const ctx = getAudio();
-  const plain = () => new Audio(audioUrl(name)).play().catch(() => speak(fallbackText));
+  const plain = () => playElement(name, () => speak(fallbackText));
   if (!ctx || audioStuck) { plain(); return; }
   if (buffers[name]) { playBuffer(ctx, name, plain); return; }
   if (!loading[name]) { plain(); return; }
   // Still downloading: play it when it arrives, unless the child has moved on meanwhile.
   const screen = location.hash;
   const asked = Date.now();
+  let cut = false;
+  cutVoice = () => { cut = true; };
   loading[name].then(() => {
-    if (location.hash !== screen || Date.now() - asked > 4000) return;
+    if (cut || location.hash !== screen || Date.now() - asked > 4000) return;
     if (buffers[name] && audioCtx) playBuffer(audioCtx, name, plain);
     else plain();
   });
@@ -204,9 +221,11 @@ function playBuffer(ctx, name, plain) {
     src.buffer = buffers[name];
     src.connect(ctx.destination);
     src.start();
+    cutVoice = () => src.stop();
   };
   if (ctx.state === 'running') { start(); return; }
   let done = false;
+  cutVoice = () => { done = true; };
   const once = fn => () => { if (!done) { done = true; fn(); } };
   ctx.resume().then(once(start), once(plain));
   setTimeout(once(plain), 700);
@@ -245,7 +264,7 @@ function boop() {
   osc.stop(now + 0.25);
 }
 
-// A short burst of noise for a popping balloon.
+// A short burst of noise, used by several games.
 function popSound() {
   const ctx = getAudio();
   if (!ctx) return;
@@ -259,6 +278,34 @@ function popSound() {
   gain.gain.value = 0.5;
   src.connect(gain).connect(ctx.destination);
   src.start();
+}
+
+// One short sine note that slides from one pitch to another, `delay` seconds from now.
+function slideNote(from, to, seconds, volume, attack, delay = 0) {
+  const ctx = getAudio();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const start = ctx.currentTime + delay;
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(from, start);
+  osc.frequency.exponentialRampToValueAtTime(to, start + seconds);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + seconds);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(start);
+  osc.stop(start + seconds + 0.03);
+}
+
+// The balloons game: a rising bubble for a right balloon, two wooden knocks for a wrong one.
+function bubbleSound() {
+  slideNote(300, 950, 0.14, 0.4, 0.005);
+}
+
+function knockSound() {
+  slideNote(330, 300, 0.09, 0.35, 0.002);
+  slideNote(265, 235, 0.09, 0.35, 0.002, 0.13);
 }
 
 // ---------- Confetti ----------
@@ -722,6 +769,205 @@ function finishFirst() {
 
 const NAMES_ROUNDS = 5;
 
+// ---------- House of sounds (בית הצלילים) ----------
+
+// The child picks a group of letters, each letter has a house, and pictures are sorted into the
+// houses by their opening letter (or, in the last group, by the final letter of the written word).
+// Words, pictures and sounds are in houses.js. A game is HOUSE_ROUNDS rounds; each brings
+// HOUSE_PER_ROUND new words for every house, mixed, so a word appears once in a game.
+const HOUSE_ROUNDS = 3;
+const HOUSE_PER_ROUND = 3;
+const HOUSE_COLORS = ['#ff7a59', '#3aa0e8', '#4cc38a', '#9b7bea', '#f5b400'];
+const HOUSE_ASK = {
+  first: { audio: 'q-house', text: 'הקשיבו למילה ובחרו את הבית של האות הראשונה', ms: 4500 },
+  last: { audio: 'q-house-last', text: 'הסתכלו על המילה ובחרו את הבית של האות האחרונה', ms: 4800 },
+};
+
+const housePic = pic => pic.startsWith('img:') ? `<img class="house-img" src="images/${pic.slice(4)}.svg" alt="" draggable="false">` : pic;
+
+let house = null;
+
+function renderHouseGroups() {
+  $('house-groups').innerHTML = HOUSE_GROUPS.map(({ houses }, g) => {
+    const letters = houses.map(h => h.letter);
+    return `<a class="house-group" href="#houses-${g + 1}" aria-label="קבוצה ${g + 1}: ${letters.join(', ')}">` +
+      `<span class="house-group-num" aria-hidden="true">${g + 1}</span>` +
+      `<span class="house-group-letters" aria-hidden="true">${letters.map((l, k) => `<i style="--c:${HOUSE_COLORS[k]}">${l}</i>`).join('')}</span></a>`;
+  }).join('');
+}
+
+function leaveHouses() {
+  if (!house) return;
+  hush();
+  clearTimeout(house.timer);
+  house = null;
+  $('houses-break').hidden = true;
+  $('houses-done').hidden = true;
+}
+
+function startHouses(g) {
+  leaveHouses();
+  const group = HOUSE_GROUPS[g];
+  house = {
+    g, group, round: 0, queue: [], at: 0, locked: true, timer: 0,
+    words: group.houses.map(h => shuffle([...h.words]).slice(0, HOUSE_ROUNDS * HOUSE_PER_ROUND)),
+  };
+  preload(HOUSE_ASK[group.by].audio);
+  preload('bravo');
+  preload('good-job');
+  nextHouseRound();
+}
+
+// The house drawing; `pics` are the words already sorted into it.
+function houseHTML(k, pics, slots) {
+  const { letter, hook } = house.group.houses[k];
+  return `<span class="house-roof"></span><span class="house-body">` +
+    `<span class="house-head"><span class="house-letter">${letter}</span><span class="house-hook">${housePic(hook[1])}</span></span>` +
+    `<span class="house-got">${range(0, slots - 1).map(n => `<i>${pics[n] ? housePic(pics[n][1]) : ''}</i>`).join('')}</span></span>`;
+}
+
+function nextHouseRound() {
+  const h = house;
+  const from = h.round * HOUSE_PER_ROUND;
+  h.queue = shuffle(h.words.flatMap((list, k) => list.slice(from, from + HOUSE_PER_ROUND).map(word => ({ k, word }))));
+  h.at = 0;
+  h.got = h.group.houses.map(() => 0);
+  h.queue.forEach(q => preload(q.word[2]));
+  $('houses-break').hidden = true;
+  $('houses-done').hidden = true;
+  $('houses-play').hidden = false;
+  $('houses-hint').hidden = false;
+  $('houses-dots').hidden = false;
+  $('houses-game').classList.toggle('house-five', h.group.houses.length === 5);
+  $('houses-row').style.setProperty('--count', h.group.houses.length);
+  $('houses-hint').textContent = HOUSE_ASK[h.group.by].text;
+  $('houses-row').innerHTML = h.group.houses.map(({ letter, hook }, k) =>
+    `<button class="house" type="button" data-k="${k}" style="--c:${HOUSE_COLORS[k]}" aria-label="הבית של ${letter}, כמו ${hook[0]}">${houseHTML(k, [], HOUSE_PER_ROUND)}</button>`).join('');
+  showHouseWord(h.round === 0);
+}
+
+// `ask` says the instruction first, at the start of a game.
+function showHouseWord(ask) {
+  const h = house;
+  const [word, pic] = h.queue[h.at].word;
+  renderDots('houses-dots', h.at, h.queue.length);
+  $('houses-pic').innerHTML = housePic(pic);
+  $('houses-pic').style.visibility = '';
+  restartAnimation($('houses-pic'), 'house-in');
+  $('houses-pic').setAttribute('aria-label', `להשמיע: ${word}`);
+  $('houses-say').setAttribute('aria-label', `להשמיע: ${word}`);
+  $('houses-word').hidden = h.group.by !== 'last';
+  $('houses-word').textContent = word;
+  h.locked = false;
+  clearTimeout(h.timer);
+  h.timer = setTimeout(() => { if (ask) askHouse(); else sayHouseWord(); }, 400);
+}
+
+function sayHouseWord() {
+  const h = house;
+  if (!h || h.locked) return;
+  clearTimeout(h.timer);
+  hush();
+  const [word, , audio] = h.queue[h.at].word;
+  play(audio, word);
+}
+
+// The instruction, then the word.
+function askHouse() {
+  const h = house;
+  if (!h || h.locked) return;
+  const ask = HOUSE_ASK[h.group.by];
+  clearTimeout(h.timer);
+  hush();
+  play(ask.audio, ask.text);
+  h.timer = setTimeout(sayHouseWord, ask.ms);
+}
+
+function pickHouse(btn) {
+  const h = house;
+  if (!h || h.locked) return;
+  const { k, word } = h.queue[h.at];
+  clearTimeout(h.timer);
+  hush();
+
+  if (+btn.dataset.k !== k) {
+    boop();
+    restartAnimation(btn, 'shake');
+    h.timer = setTimeout(sayHouseWord, 700);
+    return;
+  }
+
+  h.locked = true;
+  h.at++;
+  ding();
+  const cheering = cheerCount === 0;   // Sivan's celebration is on its way
+  const slot = btn.querySelectorAll('.house-got i')[h.got[k]++];
+  flyToHouse($('houses-pic'), slot);
+  setTimeout(() => {
+    if (house !== h) return;
+    slot.innerHTML = housePic(word[1]);
+    restartAnimation(btn, 'house-hop');
+    renderDots('houses-dots', h.at, h.queue.length);
+  }, 600);
+  const last = h.at >= h.queue.length;
+  h.timer = setTimeout(() => {
+    if (house !== h) return;
+    if (!last) showHouseWord(false);
+    else endHouseRound();
+  }, !last && cheering ? cheerDelay + CHEER_MS : 1300);
+}
+
+// A copy of the picture shrinks its way into its place in the house.
+function flyToHouse(pic, slot) {
+  const from = pic.getBoundingClientRect();
+  const to = slot.getBoundingClientRect();
+  const copy = document.createElement('div');
+  copy.className = 'picture-card house-fly';
+  copy.innerHTML = pic.innerHTML;
+  copy.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;font-size:${getComputedStyle(pic).fontSize}`;
+  pic.style.visibility = 'hidden';
+  document.body.append(copy);
+  const x = to.left + to.width / 2 - from.left - from.width / 2;
+  const y = to.top + to.height / 2 - from.top - from.height / 2;
+  if (copy.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    copy.animate([
+      { transform: 'none' },
+      { transform: `translate(${x * 0.5}px, ${y * 0.5 - 40}px) scale(0.7)`, offset: 0.5 },
+      { transform: `translate(${x}px, ${y}px) scale(${to.width / from.width})` },
+    ], { duration: 600, easing: 'ease-in-out', fill: 'forwards' });
+  } else copy.hidden = true;
+  setTimeout(() => copy.remove(), 600);
+}
+
+// All the words sorted so far, house by house.
+function renderHouseGallery(id) {
+  const h = house;
+  const sorted = h.round * HOUSE_PER_ROUND;
+  $(id).style.setProperty('--count', h.group.houses.length);
+  $(id).innerHTML = h.group.houses.map((_, k) =>
+    `<div class="house" style="--c:${HOUSE_COLORS[k]};--k:${k}">${houseHTML(k, h.words[k], sorted)}</div>`).join('');
+}
+
+function endHouseRound() {
+  const h = house;
+  h.round++;
+  $('houses-hint').hidden = true;
+  $('houses-dots').hidden = true;
+  if (h.round >= HOUSE_ROUNDS) {
+    renderHouseGallery('houses-done-row');
+    finishGame('houses');
+    return;
+  }
+  renderHouseGallery('houses-break-row');
+  $('houses-break-text').innerHTML = range(1, HOUSE_ROUNDS).map(n => n <= h.round ? '⭐' : '<i>⭐</i>').join('');
+  $('houses-break-text').setAttribute('aria-label', `סבב ${h.round} מתוך ${HOUSE_ROUNDS}`);
+  $('houses-play').hidden = true;
+  $('houses-break').hidden = false;
+  stopCheer();
+  jingle();
+  h.timer = setTimeout(() => { if (house === h) play('good-job', 'עבודה טובה'); }, 700);
+}
+
 let names = null;
 
 // cfg: { items, level, title, back }. `level` is how many cards there are to choose from.
@@ -1027,7 +1273,7 @@ function hitBalloon(b) {
   if (!p || p.locked || b.classList.contains('popped')) return;
 
   if (+b.dataset.letter !== p.letter) {
-    boop();
+    knockSound();
     b.classList.remove('wobble');
     void b.offsetWidth;
     b.classList.add('wobble');
@@ -1037,7 +1283,7 @@ function hitBalloon(b) {
 
   b.classList.add('popped');
   setTimeout(() => b.remove(), 250);
-  popSound();
+  bubbleSound();
   cheerTick();
   p.got++;
   renderDots('pop-marks', p.got, POP_NEED);
@@ -3981,9 +4227,11 @@ function route() {
   const level = hash.match(/^order-([12])$/);
   const pictures = hash.match(/^first-([234])$/);
   const letters = hash.match(/^names-([234])$/);
+  const houseGroup = hash.match(/^houses-(\d+)$/);
   trace = null;
   order = null;
   first = null;
+  leaveHouses();
   names = null;
   const cards = hash.match(/^memory-(6|8|12)$/);
   find = null;
@@ -4180,6 +4428,11 @@ function route() {
     startFirst(+pictures[1]);
   } else if (hash === 'first') {
     show('first');
+  } else if (houseGroup && HOUSE_GROUPS[houseGroup[1] - 1]) {
+    show('houses-game');
+    startHouses(houseGroup[1] - 1);
+  } else if (hash === 'houses') {
+    show('houses');
   } else if (level) {
     show('order-game');
     startOrder({ items: LETTER_ITEMS, missing: +level[1], title: 'השלמת סדר אותיות', back: '#order' });
@@ -4239,6 +4492,16 @@ $('first-letter').addEventListener('click', sayFirstLetter);
 $('first-choices').addEventListener('click', e => {
   const btn = e.target.closest('.pic');
   if (btn) pickFirst(btn);
+});
+renderHouseGroups();
+$('houses-speak').addEventListener('click', askHouse);
+$('houses-pic').addEventListener('click', sayHouseWord);
+$('houses-say').addEventListener('click', sayHouseWord);
+$('houses-next').addEventListener('click', () => { if (house) nextHouseRound(); });
+$('houses-again').addEventListener('click', () => { if (house) startHouses(house.g); });
+$('houses-row').addEventListener('click', e => {
+  const btn = e.target.closest('.house');
+  if (btn) pickHouse(btn);
 });
 $('names-again').addEventListener('click', () => { if (names) startNames(names.cfg); });
 $('names-speak').addEventListener('click', sayName);

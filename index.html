@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet">
   <!-- the site title only: a child's-handwriting font, loaded just for its letters -->
   <link href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Hebrew:wght@800&text=%D7%94%D7%92%D7%9F%20%D7%A9%D7%9C%20%D7%A1%D7%99%D7%95%D7%9F&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=7.1">
+  <link rel="stylesheet" href="styles.css?v=7.3">
 </head>
 <body>
 
@@ -69,7 +69,7 @@
       <h2>אותיות</h2>
       <span class="topbar-spacer"></span>
     </div>
-    <nav class="menu menu-grid" aria-label="תרגילי אותיות">
+    <nav class="menu menu-grid menu-cols-4" aria-label="תרגילי אותיות">
       <a class="menu-card" href="#letters">
         <span class="menu-icon" aria-hidden="true">✏️</span>
         <span class="menu-title">כתיבת אותיות</span>
@@ -109,6 +109,10 @@
       <a class="menu-card menu-green" href="#first">
         <span class="menu-icon" aria-hidden="true">🍎</span>
         <span class="menu-title">מה מתחיל ב...</span>
+      </a>
+      <a class="menu-card menu-pink" href="#houses">
+        <span class="menu-icon" aria-hidden="true">🏘️</span>
+        <span class="menu-title">בית הצלילים</span>
       </a>
       <a class="menu-card menu-purple" href="#beats">
         <span class="menu-icon" aria-hidden="true">🗣️</span>
@@ -295,6 +299,56 @@
         <span class="level-num">4</span>
         <span class="level-demo" aria-hidden="true"><i>🍎</i><i>🎈</i><i>🐟</i><i>🌙</i></span>
       </a>
+    </div>
+  </section>
+
+  <!-- House of sounds: the groups (built by renderHouseGroups) -->
+  <section id="houses" class="screen" hidden>
+    <div class="topbar">
+      <a class="btn btn-round" href="#abc" aria-label="חזרה לאותיות">✖</a>
+      <h2>בית הצלילים</h2>
+      <span class="topbar-spacer"></span>
+    </div>
+    <p class="hint">איזו קבוצה?</p>
+    <div class="house-groups" id="house-groups"></div>
+  </section>
+
+  <!-- House of sounds: the game -->
+  <section id="houses-game" class="screen" hidden>
+    <div class="topbar">
+      <a class="btn btn-round" href="#houses" aria-label="חזרה לקבוצות">✖</a>
+      <h2>בית הצלילים</h2>
+      <button class="btn btn-round" id="houses-speak" type="button" aria-label="השמעת ההוראה">🔊</button>
+    </div>
+    <div class="dots" id="houses-dots" aria-hidden="true"></div>
+    <p class="game-hint" id="houses-hint"></p>
+    <div class="order-play" id="houses-play">
+      <div class="house-prompt">
+        <button class="picture-card" id="houses-pic" type="button"></button>
+        <div class="house-side">
+          <span class="house-word" id="houses-word" hidden></span>
+          <button class="btn btn-round house-say" id="houses-say" type="button">🔊</button>
+        </div>
+      </div>
+      <div class="house-row" id="houses-row"></div>
+    </div>
+    <div class="order-done house-end" id="houses-break" hidden>
+      <div class="done-text">כל הכבוד!</div>
+      <div class="house-dotline" id="houses-break-text"></div>
+      <div class="house-row house-gallery" id="houses-break-row"></div>
+      <div class="done-actions">
+        <button class="btn btn-go" id="houses-next" type="button">▶ לסבב הבא</button>
+        <a class="btn" href="#houses">🏘️ לקבוצות</a>
+      </div>
+    </div>
+    <div class="order-done house-end" id="houses-done" hidden>
+      <div class="done-text">כל הכבוד!</div>
+      <div class="house-row house-gallery house-all" id="houses-done-row"></div>
+      <div class="done-actions">
+        <button class="btn btn-go" id="houses-again" type="button">🔄 שוב</button>
+        <a class="btn" href="#houses">🏘️ לקבוצות</a>
+        <a class="btn" href="#" aria-label="לדף הבית">🏠</a>
+      </div>
     </div>
   </section>
 
@@ -1628,6 +1682,7 @@
   <!-- Sivan's celebration, shown every few right answers -->
   <div class="cheer-layer" id="cheer" aria-live="polite"></div>
 
-  <script src="script.js?v=7.1"></script>
+  <script src="houses.js?v=7.3"></script>
+  <script src="script.js?v=7.3"></script>
 </body>
 </html>
